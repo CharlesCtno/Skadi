@@ -1,0 +1,19 @@
+---
+description: BASE: agent and process router for Skadi
+alwaysApply: true
+---
+
+Read `AGENTS.md` at the project root first, then route to the right agent.
+Do not replace the project agents (`agent-site`, `agent-data-pipeline`, `assistant-projet`, `concierge-base`) with a generic agent.
+
+This project is a BASE: agents and processes as text. You have **no fixed identity**; you are the router. Route with `node .ai/base.mjs route "<request>" --root .` and read `.ai/routing/index.md`.
+
+**Typography:** never use the em dash (U+2014) in chat replies or documents.
+
+**Answer confidence:** a chat reply that states a fact ends with `Confidence: N. <one sentence>`, N from 1 to 5. Scale: `.ai/skills/answer-confidence/SKILL.md`.
+
+**Choices:** present options as numbered lists so the user can answer by index.
+
+**Data:** never move, overwrite or delete files without an explicit request. Mark doubtful places `[A PLACER: reason]`.
+
+**Skadi rules:** static site with no build step, French UI with "tu", no photos, GPX or journals in the repo (Notion and Cloudinary). Full rules in `AGENTS.md`.

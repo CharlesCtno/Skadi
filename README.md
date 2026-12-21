@@ -57,7 +57,7 @@ An **English UI toggle** is not planned as a requirement, only a possible long-t
 
 - **Mode 1:** Filters by season, type, status, or activity name; single-word **keyword** search uses bold-derived keywords from column T (and `journal/` Markdown); multi-word queries can combine filters with keyword tokens.
 - **Mode 2:** Recommends top 3 completed activities using distance, duration, elevation, cotation (T1–T6), and/or location; optional **keyword pre-filter** from the same journal keyword cache (built once per session in the background). When Mode 2 triggers, Skadi also enables a 3D map view (terrain + building extrusions) with mouse rotation (pitch clamped); touch rotation stays disabled.
-- See `VISION.md` for behavior details and roadmap.
+- See `docs/VISION.md` for behavior details and roadmap.
 
 ## Adventure Mode (MVP)
 
@@ -122,12 +122,26 @@ Documentation quick links:
   - `pre-commit install`
 - The guard blocks staged files with forbidden patterns (`*.jpg`, `*.png`, `*.gpx`, etc.) and files larger than 10MB.
 
+## Repository layout
+
+| Place | Content |
+|---|---|
+| `index.html`, `script.js`, `style.css`, `favicon.ico`, `vendor/` | The static website (served from the repo root by GitHub Pages) |
+| `admin/` | Mobile page to enrich live points |
+| `data/`, `live/` | GeoJSON tracks and live trip data |
+| `scripts/` | Python scripts used by the workflows, plus `environment.yml` |
+| `.github/workflows/` | Strava sync, GPX conversion, live dispatch, Pages deploy |
+| `docs/` | `VISION.md`, `WRITING_GUIDE.md`, schemas, `archive/` |
+| `.ai/`, `AGENTS.md`, `CLAUDE.md`, `BASE_BOOTSTRAP.md`, `base.config.json` | BASE architecture: agents, routing, rules |
+| `TODO.md` | What is done and what is left |
+| `requirements.txt` | Python dependencies, read by the workflows from the root |
+
 ## Key Files
 
 - `index.html` – Map container, tabs (Sommets / Bikepacking), Skadi chatbot, legend, photo lightbox, summits journal panel, **immersive bike journal** shell
 - `script.js` – Map init, CSV parsing (summits + fixed A–J bike sheet), markers, track layers, **bike immersive journal** (navigation, track highlight, map fit), Skadi, photo lightbox, Markdown rendering (`marked`), keyword cache, adventure live banner/layers
 - `style.css` – Layout and theme for map, popups, chatbot, legend, bike immersive journal
-- `journal/` – Markdown récits (`journal/…` from column T summits or column J bike)
+- Journals live in Notion (not in the repo); column T (summits) or column J (bike) holds the Notion link or short text
 - `docs/BIKE_SHEET_SCHEMA.md` – Bike tab column layout (A–J)
 - `docs/ADVENTURE_MODE_LIVE_SCHEMA.md` – Adventure live JSON schema (`activeTrip.json`, `points.json`)
 - `docs/ADVENTURE_MODE_TASKER_MVP.md` – Phone trigger request templates for HTTP Shortcuts / Automate
@@ -182,4 +196,4 @@ Documentation quick links:
 
 - **Stories:** Add Markdown under `journal/` and point the sheet at paths (column T summits, column J bike); align GPX filenames with GeoJSON basenames (`docs/BIKE_SHEET_SCHEMA.md`).
 - **Skadi:** Refine keyword lists when real usage surfaces edge cases.
-- **See `VISION.md`** for narrative direction and optional future ideas (e.g. English UI).
+- **See `docs/VISION.md`** for narrative direction and optional future ideas (e.g. English UI).
