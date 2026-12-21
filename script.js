@@ -47,7 +47,8 @@ let latestFilterState = {
     activityType: 'all',
     status: 'all',
     season: 'all',
-    name: ''
+    name: '',
+    project: ''
 };
 let journalPanelOpen = false;
 let journalLayoutResizeBound = false;
@@ -1753,6 +1754,36 @@ const projectColorKeysByLower = Object.keys(projectColors).reduce((acc, key) => 
 }, {});
 const warnedUnknownProjects = new Set();
 
+// Canonical project key: lowercase alphanumerics only, so "4 000", "4000" and "14 2000" compare reliably.
+function projectKey(project) {
+    return String(project || '').toLowerCase().replace(/[^a-z0-9\u00e0-\u017f]/g, '');
+}
+
+function getKnownProjectNames() {
+    const names = new Set(Object.keys(projectColors));
+    activityCatalog.forEach((a) => { if (a.project && a.project !== 'No Project') names.add(a.project); });
+    markers.forEach((m) => { (m.projects || []).forEach((p) => { if (p && p !== 'No Project') names.add(p); }); });
+    return Array.from(names);
+}
+
+/** Finds a known project name mentioned in free text. Returns { project, matchedText } or null. */
+function findProjectInText(text) {
+    const src = String(text || '');
+    let best = null;
+    getKnownProjectNames().forEach((name) => {
+        const parts = Array.from(name.trim()).map((ch, i, arr) => {
+            const esc = ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            if (/\s/.test(ch)) return '[\\s,]*';
+            const next = arr[i + 1];
+            return /\d/.test(ch) && next && /\d/.test(next) ? esc + '[\\s,]?' : esc;
+        });
+        const re = new RegExp('(?<![a-z0-9\\u00e0-\\u017f])' + parts.join('') + '(?![a-z0-9\\u00e0-\\u017f])', 'i');
+        const m = re.exec(src);
+        if (m && (!best || m[0].length > best.matchedText.length)) best = { project: name, matchedText: m[0] };
+    });
+    return best;
+}
+
 function normalizeProjectName(project) {
     const raw = String(project || '')
         .replace(/[\u00A0\u202F]/g, ' ') // normalize non-breaking spaces from sheet exports
@@ -2958,6 +2989,7 @@ function loadData(lockToken) {
                             name: name,
                             summitKey: summitKey,
                             dataType: currentTab,
+                            projects: [project],
                             activityKeys: new Set()
                         };
                         if (gpxName) markerState.activityKeys.add(gpxName);
@@ -2972,6 +3004,7 @@ function loadData(lockToken) {
                     } else {
                         const existing = summitStateByKey.get(summitKey);
                         if (existing) {
+                            if (existing.projects && !existing.projects.includes(project)) existing.projects.push(project);
                             if (gpxName) existing.activityKeys.add(gpxName);
                             // Completed always wins if any row for this summit is completed.
                             const shouldBeCompleted = existing.status === 'completed' || isCompleted;
@@ -2999,6 +3032,7 @@ function loadData(lockToken) {
                         activityCatalogByKey.set(gpxName, {
                             key: gpxName,
                             name: gpxName,
+                            project: project,
                             columnDName: name.trim(),
                             distanceKm: Number.isFinite(distanceKm) ? distanceKm : null,
                             durationHours: Number.isFinite(durationHours) ? durationHours : null,
@@ -3234,7 +3268,9 @@ function applyFilters(filters = null, keywordTokens = null) {
     const nameFilter = filters && typeof filters.name === 'string' ? filters.name : fallbackName;
     const nameFilterLower = (nameFilter || '').trim().toLowerCase();
     const kwTokens = keywordTokens && keywordTokens.length > 0 ? keywordTokens : null;
-    latestFilterState = { activityType, status, season, name: nameFilter || '' };
+    const projectFilter = filters && typeof filters.project === 'string' ? filters.project : '';
+    const projectFilterKey = projectKey(projectFilter);
+    latestFilterState = { activityType, status, season, name: nameFilter || '', project: projectFilter };
     activeRecommendationKeys = null;
 
     markers.forEach(marker => {
@@ -3245,8 +3281,9 @@ function applyFilters(filters = null, keywordTokens = null) {
         const seasonMatch = season === 'all' || normalizeSeasonValue(marker.season) === normalizeSeasonValue(season);
         const nameMatch = markerHasActivityNameMatch(marker, nameFilterLower);
         const keywordMatch = markerHasKeywordMatch(marker, kwTokens);
+        const projectMatch = !projectFilterKey || (marker.projects || []).some((p) => projectKey(p) === projectFilterKey);
 
-        if (typeMatch && statusMatch && seasonMatch && nameMatch && keywordMatch) {
+        if (typeMatch && statusMatch && seasonMatch && nameMatch && keywordMatch && projectMatch) {
             map.addLayer(marker.layer);
         } else {
             map.removeLayer(marker.layer);
@@ -3261,8 +3298,10 @@ function applyFilters(filters = null, keywordTokens = null) {
         const seasonMatch = season === 'all' || normalizeSeasonValue(track.season) === normalizeSeasonValue(season);
         const nameMatch = !nameFilterLower || (track.gpxName || '').toLowerCase().includes(nameFilterLower);
         const keywordMatch = trackHasKeywordMatch(track, kwTokens);
+        const trackAct = projectFilterKey ? activityCatalog.find((a) => a.key === track.gpxName) : null;
+        const projectMatch = !projectFilterKey || (trackAct && projectKey(trackAct.project) === projectFilterKey);
 
-        if (typeMatch && statusMatch && seasonMatch && nameMatch && keywordMatch) {
+        if (typeMatch && statusMatch && seasonMatch && nameMatch && keywordMatch && projectMatch) {
             map.addLayer(track.layer);
             map.addLayer(track.invisibleLayer);
         } else {
@@ -3370,7 +3409,7 @@ if (downloadCsvBtn) {
     });
 }
 
-const SKADI_HELP_MESSAGE = `Bonjour ! Je suis Jenna, ton guide dans la montagne. Tu peux me parler de ce que tu cherches de deux façons :
+const SKADI_HELP_MESSAGE = `Bonjour ! Je suis Skadi, ton guide dans la montagne. Tu peux me parler de ce que tu cherches de deux façons :
 Pour filtrer la carte, dis-moi par exemple :
 
 "randonnée en été"
@@ -3385,6 +3424,8 @@ un dénivelé (ex: "1000m")
 une cotation (ex: "T3")
 une localisation (ex: "près de Lausanne","proche de Berne")
 Tu peux aussi demander l'avis de Charles en mentionnant son prénom.
+
+Pour filtrer par projet, donne simplement son nom (ex: "Proxima", "4000", "14 2000").
 
 Pour tout réafficher sur la carte : écris « reset », « tous ».
 
@@ -3483,6 +3524,10 @@ function parseFilterIntent(message) {
     const text = (message || '').toLowerCase();
     let remaining = text;
 
+    const projectHit = findProjectInText(text);
+    const project = projectHit ? projectHit.project : '';
+    if (projectHit) remaining = remaining.replace(new RegExp(projectHit.matchedText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), ' ');
+
     let season = 'all';
     // Avoid \b because accented characters (ex: "été") are not "word chars" in JS regex \b.
     if (/été|ete/i.test(text)) season = 'Été';
@@ -3525,6 +3570,7 @@ function parseFilterIntent(message) {
         season,
         activityType,
         status,
+        project,
         name: remaining
     };
 }
@@ -3532,7 +3578,7 @@ function parseFilterIntent(message) {
 function resetMapForChatQuery() {
     disableSkadiChat3DMode();
     activeRecommendationKeys = null;
-    latestFilterState = { activityType: 'all', status: 'all', season: 'all', name: '' };
+    latestFilterState = { activityType: 'all', status: 'all', season: 'all', name: '', project: '' };
     applyFilters(latestFilterState);
     if (currentTab === 'bike') {
         map.setView(DEFAULT_MAP_CENTER, DEFAULT_BIKE_ZOOM);
@@ -3575,6 +3621,7 @@ function buildFilterConfirmation(intent, count) {
     if (intent.season !== 'all') bits.push(`en ${intent.season.toLowerCase()}`);
     if (intent.status === 'completed') bits.push('accomplies');
     if (intent.status === 'to do') bits.push('à faire');
+    if (intent.project) bits.push(`du projet « ${intent.project} »`);
     if (intent.name) bits.push(`qui correspondent à "${intent.name}"`);
     const details = bits.length ? ` : ${bits.join(' ')}` : '';
     return `J'ai filtré la carte pour toi${details} (${count} activité${count > 1 ? 's' : ''}).`;
@@ -4152,7 +4199,7 @@ function initSkadiChatbot() {
             } else {
                 const trimmed = userText.trim();
                 const wordsSplit = trimmed.split(/\s+/);
-                if (currentTab === 'summits' && wordsSplit.length === 1) {
+                if (currentTab === 'summits' && wordsSplit.length === 1 && !findProjectInText(trimmed)) {
                     const wordRaw = wordsSplit[0];
                     const wordLower = wordRaw.toLowerCase();
                     if (!isReservedMode1SingleWord(wordLower) && !activityNameMatchesSingleWordToken(wordLower)) {
@@ -4179,6 +4226,7 @@ function initSkadiChatbot() {
                         status: parsed.status,
                         season: parsed.season,
                         activityType: parsed.activityType,
+                        project: parsed.project,
                         name: nameForFilter
                     },
                     keywordTokens.length ? keywordTokens : null
