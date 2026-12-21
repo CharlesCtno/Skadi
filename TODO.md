@@ -3,17 +3,21 @@ Last review: 2026-12-21
 
 Update this file whenever something is started or finished. Format: `- [ ]` to do, `- [x]` done (date).
 
+## Next big part: phone tracking
+
+Decided 2026-12-21: the phone tracking (live adventure mode) is the next big part of the work. It covers the offline location buffer, the long adventure tracker and the Polarsteps-like photo display below. Owner: `agent-data-pipeline` (process `phone-tracking`), with the map display handled by `agent-site`. Start from `docs/ADVENTURE_MODE_*.md` and `scripts/adventure_live_dispatch.py`.
+
 ## Now (the points to work on)
 
 - [x] Project filtering in the chat: "Proxima", "4000", "14 2000" filter the map (2026-12-21, untested in a browser; see `findProjectInText` in script.js)
 - [x] Chat renamed back from "Jenna" to "Skadi" (2026-12-21)
 - [ ] Test the project filter in the browser on the summits tab, including a bare "4000" and "14 2000"
 - [ ] Add an elevation plot (profile) to the activity popup: the GeoJSON files may carry elevation, to check first
-- [ ] Offline location buffer: the phone side is described in docs/ADVENTURE_MODE_AUTOMATE_LOOP.md; check it is built and tested in Automate
-- [ ] Polarsteps-like photo display: photo thumbnails as markers, enriched points already have notes and photos (see Adventure Mode Phase 3 in VISION.md)
+- [ ] (phone tracking) Offline location buffer: the phone side is described in docs/ADVENTURE_MODE_AUTOMATE_LOOP.md; check it is built and tested in Automate
+- [ ] (phone tracking) Polarsteps-like photo display: photo thumbnails as markers, enriched points already have notes and photos (see Adventure Mode Phase 3 in VISION.md)
 - [ ] Write the journals in Notion (hosted outside GitHub, as planned in VISION.md); the site reads them via the Notion API. Check that the existing `journal/*.md` texts, removed with the BFG cleanup, are re-created in Notion
 - [ ] Français/English toggle button (optional in VISION.md; needs every UI string pulled out of script.js and index.html)
-- [ ] Long adventure tracker: live mode for a multi-week trip (Adventure Mode MVP exists; see docs/ADVENTURE_MODE_*.md)
+- [ ] (phone tracking) Long adventure tracker: live mode for a multi-week trip (Adventure Mode MVP exists; see docs/ADVENTURE_MODE_*.md)
 
 ## Strava
 
