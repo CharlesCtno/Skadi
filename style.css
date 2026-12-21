@@ -60,6 +60,43 @@ body.skadi-loading #app-loading-overlay {
   outline: none;
 }
 
+.popup-elevation-btn {
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  line-height: inherit;
+}
+
+.popup-elevation-btn:hover {
+  opacity: 0.8;
+}
+
+.popup-elevation-btn:focus {
+  outline: none;
+}
+
+.popup-elevation-profile {
+  margin: 6px 0 4px;
+}
+
+.popup-elevation-profile[hidden] {
+  display: none;
+}
+
+.elevation-profile-svg {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+}
+
+.elevation-profile-svg text {
+  fill: rgba(255, 255, 255, 0.8);
+  font-size: 9px;
+}
+
 .popup-journal-row {
   display: inline;
   margin-left: 0.35em;
@@ -193,6 +230,7 @@ body.skadi-loading #app-loading-overlay {
 
 /* Avoid the old inline margins inside the flex header row. */
 .track-popup-header .popup-photos-row,
+.track-popup-header .popup-elevation-row,
 .track-popup-header .popup-journal-row {
   margin-left: 0 !important;
   display: flex;
@@ -201,6 +239,7 @@ body.skadi-loading #app-loading-overlay {
 
 /* Make the emoji buttons sit neatly in the header. */
 .track-popup-header .popup-photos-btn,
+.track-popup-header .popup-elevation-btn,
 .track-popup-header .popup-journal-btn {
   font-size: 1.15em;
   padding: 0;

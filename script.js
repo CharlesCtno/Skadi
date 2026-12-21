@@ -2341,8 +2341,61 @@ function buildSummitPopupContent(name, altitude, project, status) {
     `;
 }
 
+/**
+ * Static elevation profile (inline SVG) from GeoJSON coordinates [lon, lat, ele].
+ * Returns '' when the track has no elevation (older GeoJSON files are 2D).
+ */
+function buildElevationProfileSvg(coords) {
+    if (!Array.isArray(coords) || coords.length < 2) return '';
+    const pts = coords.filter((c) => Array.isArray(c) && Number.isFinite(c[2]));
+    if (pts.length < 2 || pts.length < coords.length * 0.5) return '';
+
+    // Cumulative distance in km (haversine).
+    const R = 6371;
+    const rad = Math.PI / 180;
+    const dist = [0];
+    for (let i = 1; i < pts.length; i++) {
+        const dLat = (pts[i][1] - pts[i - 1][1]) * rad;
+        const dLon = (pts[i][0] - pts[i - 1][0]) * rad;
+        const a = Math.sin(dLat / 2) ** 2
+            + Math.cos(pts[i - 1][1] * rad) * Math.cos(pts[i][1] * rad) * Math.sin(dLon / 2) ** 2;
+        dist.push(dist[i - 1] + 2 * R * Math.asin(Math.min(1, Math.sqrt(a))));
+    }
+    const totalKm = dist[dist.length - 1];
+    if (!(totalKm > 0)) return '';
+
+    // Downsample to ~120 points.
+    const step = Math.max(1, Math.floor(pts.length / 120));
+    const xs = [];
+    const ys = [];
+    for (let i = 0; i < pts.length; i += step) { xs.push(dist[i]); ys.push(pts[i][2]); }
+    if (xs[xs.length - 1] !== totalKm) { xs.push(totalKm); ys.push(pts[pts.length - 1][2]); }
+
+    const minE = Math.min(...ys);
+    const maxE = Math.max(...ys);
+    const span = Math.max(maxE - minE, 1);
+    const W = 260, H = 100, L = 34, T = 8, B = 16, Rm = 6;
+    const px = (d) => L + (d / totalKm) * (W - L - Rm);
+    const py = (e) => T + (1 - (e - minE) / span) * (H - T - B);
+    const line = xs.map((d, i) => `${px(d).toFixed(1)},${py(ys[i]).toFixed(1)}`).join(' ');
+    const baseY = H - B;
+    const area = `${px(0).toFixed(1)},${baseY} ${line} ${px(totalKm).toFixed(1)},${baseY}`;
+    return `<svg class="elevation-profile-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Profil d'altitude">
+        <polygon points="${area}" fill="rgba(255,255,255,0.18)"></polygon>
+        <polyline points="${line}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"></polyline>
+        <text x="${L - 4}" y="${T + 3}" text-anchor="end">${Math.round(maxE)} m</text>
+        <text x="${L - 4}" y="${baseY}" text-anchor="end">${Math.round(minE)} m</text>
+        <text x="${L}" y="${H - 3}" text-anchor="start">0</text>
+        <text x="${W - Rm}" y="${H - 3}" text-anchor="end">${totalKm.toFixed(1)} km</text>
+    </svg>`;
+}
+
 // Build popup HTML once for track layers (used by both visible and invisible layers)
-function buildTrackPopupContent(gpxName, season, type, grade, distance, duration, elevationGain, dataType, activityUrl, photoUrlsColumnS, journalColumnT) {
+function buildTrackPopupContent(gpxName, season, type, grade, distance, duration, elevationGain, dataType, activityUrl, photoUrlsColumnS, journalColumnT, trackCoords) {
+    const elevationSvg = buildElevationProfileSvg(trackCoords);
+    const elevationButtonBlock = elevationSvg
+        ? ` <span class="popup-elevation-row"><button type="button" class="popup-elevation-btn" aria-label="Voir le profil d'altitude" aria-expanded="false">📈</button></span>`
+        : '';
     const photoUrls = parsePhotoUrlsFromColumnS(photoUrlsColumnS);
     const hasPhotos = photoUrls.length > 0;
     const photoBlock = hasPhotos
@@ -2362,9 +2415,11 @@ function buildTrackPopupContent(gpxName, season, type, grade, distance, duration
         <div class="track-popup-header">
             <span class="track-popup-title"><b>${gpxName}</b></span>
             ${photoBlock}
+            ${elevationButtonBlock}
             ${journalButtonBlock}
             <button type="button" class="track-popup-close" aria-label="Fermer la popup">×</button>
         </div>
+        ${elevationSvg ? `<div class="popup-elevation-profile" hidden>${elevationSvg}</div>` : ''}
         <div class="track-popup-body">
             <b>Saison :</b> ${season}`;
     if (dataType !== 'bike') html += `<br><b>Type :</b> ${type}`;
@@ -2604,7 +2659,6 @@ function loadGeoJSON(gpxFile, color, season, type, grade, distance, duration, el
             });
     }
 
-    const popupContent = buildTrackPopupContent(gpxName, season, type, grade, distance, duration, elevationGain, dataType, activityUrl, photoUrlsColumnS || '', journalColumnT || '');
     const journalMeta = parseJournalEntry(journalColumnT);
     const opensBikeImmersive = !!bikeImmersiveMeta;
     // Apply wider minimum popup only when column T is plain text (summits / bike without immersive path).
@@ -2614,6 +2668,7 @@ function loadGeoJSON(gpxFile, color, season, type, grade, distance, duration, el
 
     geojsonDataPromiseCache[cacheKey]
         .then(data => {
+            const popupContent = buildTrackPopupContent(gpxName, season, type, grade, distance, duration, elevationGain, dataType, activityUrl, photoUrlsColumnS || '', journalColumnT || '', data.features[0].geometry.coordinates);
             const attachTrack = () => {
             const bounds = computeBoundsFromGeoJSONFeatureCollection(data);
             const track = {
@@ -4379,6 +4434,19 @@ document.body.addEventListener('click', function(e) {
         window._pswpPhotoItems = photoItems;
         photoSwipeLightbox.loadAndOpen(0);
     });
+}, true);
+
+// Elevation button inside popup: toggles the static profile under the header.
+document.body.addEventListener('click', function(e) {
+    const btn = e.target.closest('.popup-elevation-btn');
+    if (!btn) return;
+    const popupEl = btn.closest('.mapboxgl-popup');
+    const panel = popupEl && popupEl.querySelector('.popup-elevation-profile');
+    if (!panel) return;
+    e.preventDefault();
+    e.stopPropagation();
+    panel.hidden = !panel.hidden;
+    btn.setAttribute('aria-expanded', String(!panel.hidden));
 }, true);
 
 // Journal button inside popup (summits + non-bike tracks with journal/ path)

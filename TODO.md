@@ -12,7 +12,9 @@ Decided 2026-12-21: the phone tracking (live adventure mode) is the next big par
 - [x] Project filtering in the chat: "Proxima", "4000", "14 2000" filter the map (2026-12-21, untested in a browser; see `findProjectInText` in script.js)
 - [x] Chat renamed back from "Jenna" to "Skadi" (2026-12-21)
 - [ ] Test the project filter in the browser on the summits tab, including a bare "4000" and "14 2000"
-- [ ] Add an elevation plot (profile) to the activity popup: the GeoJSON files may carry elevation, to check first
+- [x] Elevation plot in the activity popup: 📈 button + static SVG profile; converter keeps `<ele>` as 3rd coordinate (2026-12-21). The button shows only for tracks that carry elevation
+- [x] Backfill workflow written: `Backfill Elevation (Manual)` + `scripts/backfill_elevation.py` (2026-12-21)
+- [ ] Run the backfill on Bishorn (dry run first), check the 📈 popup in the browser, then run it with `all` for the remaining summits. Bikepacking tab not covered yet
 - [ ] (phone tracking) Offline location buffer: the phone side is described in docs/ADVENTURE_MODE_AUTOMATE_LOOP.md; check it is built and tested in Automate
 - [ ] (phone tracking) Polarsteps-like photo display: photo thumbnails as markers, enriched points already have notes and photos (see Adventure Mode Phase 3 in docs/VISION.md)
 - [ ] Write the journals in Notion (hosted outside GitHub, as planned in docs/VISION.md); the site reads them via the Notion API. Check that the existing `journal/*.md` texts, removed with the BFG cleanup, are re-created in Notion

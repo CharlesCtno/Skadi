@@ -13,8 +13,13 @@ def convert_one(input_path: Path, output_path: Path) -> None:
     features = []
     for track in gpx.tracks:
         for segment in track.segments:
+            # [lon, lat] or [lon, lat, ele]: GeoJSON allows a third value and Mapbox ignores it.
+            # The site reads it to draw the elevation profile in the activity popup.
             coordinates = [
-                [p.longitude, p.latitude] for p in segment.points
+                [p.longitude, p.latitude]
+                if p.elevation is None
+                else [p.longitude, p.latitude, round(p.elevation, 1)]
+                for p in segment.points
             ]
             features.append({
                 "type": "Feature",
