@@ -28,7 +28,7 @@ Any task that clearly belongs to agent-site, agent-data-pipeline or assistant-pr
 
 ## Files owned
 
-No files. Reads `AGENTS.md`, `VISION.md` and `TODO.md` only.
+No files. Reads `AGENTS.md`, `docs/VISION.md` and `TODO.md` only.
 
 ## Where to route
 

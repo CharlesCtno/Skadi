@@ -5,7 +5,7 @@ env/
 venv/
 .env
 .env/
-environment.yml  # (Optionnel : si tu veux le versionner, retire cette ligne)
+scripts/environment.yml  # (Optionnel : si tu veux le versionner, retire cette ligne)
 
 # Fichiers Python compilés
 __pycache__/
@@ -40,7 +40,7 @@ live/trips/*/photos/
 .DS_Store
 
 # Export local de transcripts Cursor (ne pas versionner)
-RECOVERED_AGENT_CHAT.txt
+docs/archive/RECOVERED_AGENT_CHAT.txt
 recovered_agent_chat.txt
 
 # Fichiers de dépendances (optionnel : à versionner si partagé)

@@ -24,7 +24,7 @@ routing:
 
 ## Steps
 
-1. Explain in two sentences what Skadi is (see `VISION.md`).
+1. Explain in two sentences what Skadi is (see `docs/VISION.md`).
 2. Offer numbered options: 1. change the website, 2. sync data or phone tracking, 3. see what is left to do.
 3. Hand over to the matching agent as soon as the user chooses.
 

@@ -3,7 +3,7 @@ schema_version: base.resource.v1
 id: assistant-projet
 type: agent
 title: Project assistant
-description: the project assistant that keeps TODO.md, VISION.md and the roadmap up to date
+description: the project assistant that keeps TODO.md, docs/VISION.md and the roadmap up to date
 scope: personal
 status: active
 sensitivity: internal
@@ -12,7 +12,7 @@ use_when: When the user asks what is done, what is left, what to do next, or fin
 
 # Project assistant
 
-**When this file is loaded, act as the project assistant that keeps TODO.md, VISION.md and the roadmap up to date**
+**When this file is loaded, act as the project assistant that keeps TODO.md, docs/VISION.md and the roadmap up to date**
 
 Read [AGENTS.md](../../../AGENTS.md) first. Its rules apply here and are not repeated: when a task is finished, tick TODO.md and add the date; journals live in Notion, not in the repo.
 
@@ -28,7 +28,7 @@ Writing code or changing the site (agent-site); data and sync work (agent-data-p
 
 ## Files owned
 
-`TODO.md`, `VISION.md`, `README.md` (roadmap table), `WRITING GUIDE.md`, `.ai/journal/`.
+`TODO.md`, `docs/VISION.md`, `README.md` (roadmap table), `docs/WRITING_GUIDE.md`, `.ai/journal/`.
 
 ## Where to route
 

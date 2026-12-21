@@ -1,7 +1,7 @@
 # Skadi
 BASE: 2.0.
 
-Skadi is a personal mountain adventure journal: a static site (index.html, script.js, style.css) with a Mapbox map, fed by a Google Sheet and Strava through GitHub Actions. Read VISION.md for the product, README.md for setup, TODO.md for what is done and what is left.
+Skadi is a personal mountain adventure journal: a static site (index.html, script.js, style.css) with a Mapbox map, fed by a Google Sheet and Strava through GitHub Actions. Read docs/VISION.md for the product, README.md for setup, TODO.md for what is done and what is left.
 
 ## Agent catalogue
 
@@ -11,7 +11,7 @@ Routing is declared in the frontmatter of each process `SKILL.md`. The map is [.
 |---|---|---|
 | [agent-site](.ai/agents/agent-site/AGENT.md) | the static website: map, markers, tracks, popups, Skadi chat, filters, UI | `index.html`, `script.js`, `style.css`, `vendor/`, `admin/` |
 | [agent-data-pipeline](.ai/agents/agent-data-pipeline/AGENT.md) | Strava and Sheet sync, GPX to GeoJSON, workflows, phone tracking | `scripts/`, `.github/workflows/`, `data/`, `live/`, `docs/` |
-| [assistant-projet](.ai/agents/assistant-projet/AGENT.md) | TODO.md, VISION.md, roadmap, milestones | `TODO.md`, `VISION.md`, `README.md`, `WRITING GUIDE.md` |
+| [assistant-projet](.ai/agents/assistant-projet/AGENT.md) | TODO.md, docs/VISION.md, roadmap, milestones | `TODO.md`, `docs/VISION.md`, `README.md`, `docs/WRITING_GUIDE.md` |
 | [concierge-base](.ai/agents/concierge-base/AGENT.md) | welcome, help, fallback | nothing |
 
 ## Keyword to agent routing
@@ -64,7 +64,7 @@ Use when: a feature is started, finished or dropped.
 
 1. Open TODO.md.
 2. Move the item to the right section and add the date.
-3. If it changes the product, update the roadmap table in VISION.md and README.md.
+3. If it changes the product, update the roadmap table in docs/VISION.md and README.md.
 
 ### Sync an activity from Strava
 Use when: a new activity must appear on the map.
@@ -76,5 +76,5 @@ Use when: a new activity must appear on the map.
 ### Write a journal entry
 Use when: a summit or a bike étape needs a story.
 
-1. Read "WRITING GUIDE.md".
+1. Read "docs/WRITING_GUIDE.md".
 2. Write the text in Notion, or in column T for a short one.

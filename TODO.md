@@ -14,9 +14,9 @@ Decided 2026-12-21: the phone tracking (live adventure mode) is the next big par
 - [ ] Test the project filter in the browser on the summits tab, including a bare "4000" and "14 2000"
 - [ ] Add an elevation plot (profile) to the activity popup: the GeoJSON files may carry elevation, to check first
 - [ ] (phone tracking) Offline location buffer: the phone side is described in docs/ADVENTURE_MODE_AUTOMATE_LOOP.md; check it is built and tested in Automate
-- [ ] (phone tracking) Polarsteps-like photo display: photo thumbnails as markers, enriched points already have notes and photos (see Adventure Mode Phase 3 in VISION.md)
-- [ ] Write the journals in Notion (hosted outside GitHub, as planned in VISION.md); the site reads them via the Notion API. Check that the existing `journal/*.md` texts, removed with the BFG cleanup, are re-created in Notion
-- [ ] Français/English toggle button (optional in VISION.md; needs every UI string pulled out of script.js and index.html)
+- [ ] (phone tracking) Polarsteps-like photo display: photo thumbnails as markers, enriched points already have notes and photos (see Adventure Mode Phase 3 in docs/VISION.md)
+- [ ] Write the journals in Notion (hosted outside GitHub, as planned in docs/VISION.md); the site reads them via the Notion API. Check that the existing `journal/*.md` texts, removed with the BFG cleanup, are re-created in Notion
+- [ ] Français/English toggle button (optional in docs/VISION.md; needs every UI string pulled out of script.js and index.html)
 - [ ] (phone tracking) Long adventure tracker: live mode for a multi-week trip (Adventure Mode MVP exists; see docs/ADVENTURE_MODE_*.md)
 
 ## BASE architecture
@@ -29,7 +29,7 @@ Decided 2026-12-21: the phone tracking (live adventure mode) is the next big par
 
 - [ ] Strava API change: after 2027-06-01 activity and athlete ids can be 64-bit. Python handles them. Optional: read `id_str` in scripts/strava_sync.py (`int(a["id"])` around line 1585). Never parse ids in JavaScript.
 
-## Storage migration (from VISION.md)
+## Storage migration (from docs/VISION.md)
 
 - [ ] Cloudinary for photos (only partly in scripts/adventure_live_dispatch.py and admin/enrich.html)
 - [ ] Notion for journal narratives (scripts/build_notion_cache.py exists)
@@ -40,10 +40,10 @@ Decided 2026-12-21: the phone tracking (live adventure mode) is the next big par
 
 - [ ] data/bike/processed holds duplicate GeoJSON files, one with ":" and one with "_" in the name (Étape 1 to 7). Keep one set and check the sheet references.
 - [ ] Duplicate "Rest(au)_day" and "Rest_au_day" files
-- [ ] RECOVERED_AGENT_CHAT.txt is a recovery dump from the BFG re-clone; move it out of the root or delete it
+- [ ] docs/archive/RECOVERED_AGENT_CHAT.txt is a recovery dump from the BFG re-clone (local only, gitignored); delete it once no longer needed
 - [ ] scripts/__pycache__ should be in .gitignore
 
-## Done (summary, from the roadmap in VISION.md)
+## Done (summary, from the roadmap in docs/VISION.md)
 
 - [x] Map, summits and bike tabs, Google Sheet as data source
 - [x] GPX to GeoJSON by GitHub Actions, Strava and Komoot sync

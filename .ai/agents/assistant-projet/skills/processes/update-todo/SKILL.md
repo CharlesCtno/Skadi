@@ -26,7 +26,7 @@ routing:
 
 1. Read `TODO.md`. Summarise the section concerned.
 2. Propose the change: tick `- [x]` with the date `(YYYY-MM-DD)`, add, move or drop an item.
-3. If the change affects the product, also update the roadmap tables in `VISION.md` and `README.md`.
+3. If the change affects the product, also update the roadmap tables in `docs/VISION.md` and `README.md`.
 4. Offer the next item. Phone tracking is the next big part of the work.
 5. After a long session, write a note in `.ai/journal/YYYY-MM-DD_topic.md`.
 
