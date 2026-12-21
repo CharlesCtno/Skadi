@@ -2341,15 +2341,15 @@ function buildSummitPopupContent(name, altitude, project, status) {
     `;
 }
 
-/** Slope colour scale for the elevation profile (|gradient| in %, upper bound exclusive). Tune here. */
+/** Slope colour scale for the elevation profile (|slope angle| in degrees, upper bound exclusive). Tune here. */
 const ELEVATION_SLOPE_STEPS = [
-    { max: 8, color: '#5ad65a', label: '< 8 %' },
-    { max: 15, color: '#ffd23f', label: '8–15 %' },
-    { max: 25, color: '#ff9f1c', label: '15–25 %' },
-    { max: Infinity, color: '#ff4d4d', label: '> 25 %' }
+    { max: 10, color: '#5ad65a', label: '< 10°' },
+    { max: 20, color: '#ffd23f', label: '10–20°' },
+    { max: 30, color: '#ff9f1c', label: '20–30°' },
+    { max: Infinity, color: '#ff4d4d', label: '> 30°' }
 ];
-function elevationSlopeColor(slopePct) {
-    const a = Math.abs(slopePct);
+function elevationSlopeColor(slopeDeg) {
+    const a = Math.abs(slopeDeg);
     return (ELEVATION_SLOPE_STEPS.find((st) => a < st.max) || ELEVATION_SLOPE_STEPS[0]).color;
 }
 
@@ -2395,11 +2395,11 @@ function buildElevationProfileSvg(coords, profileId) {
         for (let k = Math.max(0, i - 2); k <= Math.min(rawY.length - 1, i + 2); k++) { sum += rawY[k]; n++; }
         return sum / n;
     });
-    // Slope in % at each sample, over a +-2 sample window.
+    // Slope angle in degrees at each sample, over a +-2 sample window.
     const slopes = ys.map((_, i) => {
         const i0 = Math.max(0, i - 2), i1 = Math.min(ys.length - 1, i + 2);
         const dx = (xs[i1] - xs[i0]) * 1000;
-        return dx > 0 ? ((ys[i1] - ys[i0]) / dx) * 100 : 0;
+        return dx > 0 ? Math.atan((ys[i1] - ys[i0]) / dx) * (180 / Math.PI) : 0;
     });
 
     const minE = Math.min(...ys);
@@ -2532,7 +2532,7 @@ function updateElevationHover(svg, clientX) {
     const readout = svg.parentElement.querySelector('.elevation-readout');
     if (readout) {
         const sl = prof.slopes[best];
-        readout.textContent = `${prof.xs[best].toFixed(1)} km · ${Math.round(prof.ys[best])} m · ${sl > 0 ? '+' : ''}${sl.toFixed(0)} %`;
+        readout.textContent = `${prof.xs[best].toFixed(1)} km · ${Math.round(prof.ys[best])} m · ${sl > 0 ? '+' : ''}${sl.toFixed(0)}°`;
     }
     setElevationHoverMarker(prof.lngLat[best]);
 }
