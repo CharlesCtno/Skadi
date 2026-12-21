@@ -1,0 +1,43 @@
+# Skadi – To do
+Last review: 2026-12-21
+
+Update this file whenever something is started or finished. Format: `- [ ]` to do, `- [x]` done (date).
+
+## Now (the points to work on)
+
+- [x] Project filtering in the chat: "Proxima", "4000", "14 2000" filter the map (2026-12-21, untested in a browser; see `findProjectInText` in script.js)
+- [x] Chat renamed back from "Jenna" to "Skadi" (2026-12-21)
+- [ ] Test the project filter in the browser on the summits tab, including a bare "4000" and "14 2000"
+- [ ] Add an elevation plot (profile) to the activity popup: the GeoJSON files may carry elevation, to check first
+- [ ] Offline location buffer: the phone side is described in docs/ADVENTURE_MODE_AUTOMATE_LOOP.md; check it is built and tested in Automate
+- [ ] Polarsteps-like photo display: photo thumbnails as markers, enriched points already have notes and photos (see Adventure Mode Phase 3 in VISION.md)
+- [ ] Write the journals in Notion (hosted outside GitHub, as planned in VISION.md); the site reads them via the Notion API. Check that the existing `journal/*.md` texts, removed with the BFG cleanup, are re-created in Notion
+- [ ] Français/English toggle button (optional in VISION.md; needs every UI string pulled out of script.js and index.html)
+- [ ] Long adventure tracker: live mode for a multi-week trip (Adventure Mode MVP exists; see docs/ADVENTURE_MODE_*.md)
+
+## Strava
+
+- [ ] Strava API change: after 2027-06-01 activity and athlete ids can be 64-bit. Python handles them. Optional: read `id_str` in scripts/strava_sync.py (`int(a["id"])` around line 1585). Never parse ids in JavaScript.
+
+## Storage migration (from VISION.md)
+
+- [ ] Cloudinary for photos (only partly in scripts/adventure_live_dispatch.py and admin/enrich.html)
+- [ ] Notion for journal narratives (scripts/build_notion_cache.py exists)
+- [x] Git history cleanup with BFG (done: this repo is the re-clone)
+- [ ] Remove GPX sources once GeoJSON conversion is confirmed
+
+## Repo hygiene noticed on 2026-12-21
+
+- [ ] data/bike/processed holds duplicate GeoJSON files, one with ":" and one with "_" in the name (Étape 1 to 7). Keep one set and check the sheet references.
+- [ ] Duplicate "Rest(au)_day" and "Rest_au_day" files
+- [ ] RECOVERED_AGENT_CHAT.txt is a recovery dump from the BFG re-clone; move it out of the root or delete it
+- [ ] scripts/__pycache__ should be in .gitignore
+
+## Done (summary, from the roadmap in VISION.md)
+
+- [x] Map, summits and bike tabs, Google Sheet as data source
+- [x] GPX to GeoJSON by GitHub Actions, Strava and Komoot sync
+- [x] Photos with lightbox, legend, snow-cap markers
+- [x] Skadi chatbot: filter mode, recommendation mode, 3D map, contact Charles
+- [x] Journal keywords, immersive bike journal
+- [x] Adventure Mode MVP: live banner, GPS polyline, phone triggers
