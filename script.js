@@ -2443,30 +2443,37 @@ function moveElevationPopupOffTrack(popup, profileId) {
     const container = map.getContainer().getBoundingClientRect();
     const px = prof.track.map((ll) => map.project(ll));
     const margin = 4;
-    const score = () => {
+    const edge = 16; // keep this far from the map edges
+    const measure = () => {
         const r = el.getBoundingClientRect();
-        const left = r.left - container.left - margin, right = r.right - container.left + margin;
-        const top = r.top - container.top - margin, bottom = r.bottom - container.top + margin;
+        const left = r.left - container.left, right = r.right - container.left;
+        const top = r.top - container.top, bottom = r.bottom - container.top;
         let n = 0;
-        for (const p of px) if (p.x >= left && p.x <= right && p.y >= top && p.y <= bottom) n++;
-        // Small penalty for sticking out of the map (the map is panned afterwards, so this only breaks ties).
-        const outside = Math.max(0, container.left - r.left) + Math.max(0, r.right - container.right)
-            + Math.max(0, container.top - r.top) + Math.max(0, r.bottom - container.bottom);
-        return n + outside * 0.01;
+        for (const p of px) {
+            if (p.x >= left - margin && p.x <= right + margin && p.y >= top - margin && p.y <= bottom + margin) n++;
+        }
+        const outside = Math.max(0, edge - left) + Math.max(0, right - (container.width - edge))
+            + Math.max(0, edge - top) + Math.max(0, bottom - (container.height - edge));
+        return { overlap: n, outside };
     };
-    const original = popup.options.anchor;
+    // Rule 1: the popup must stay inside the map. Rule 2: among those, hide the least track.
     const candidates = ['bottom', 'top', 'left', 'right', 'bottom-left', 'bottom-right', 'top-left', 'top-right'];
     let best = null;
     for (const a of candidates) {
         popup.options.anchor = a;
         popup.setLngLat(popup.getLngLat());
-        const sc = score();
-        if (!best || sc < best.sc) best = { a, sc };
-        if (sc === 0) break;
+        const m = measure();
+        const better = !best
+            || (m.outside === 0 && best.m.outside > 0)
+            || (m.outside === 0) === (best.m.outside === 0)
+               && (m.outside === 0 ? m.overlap < best.m.overlap : m.outside < best.m.outside);
+        if (better) best = { a, m };
+        if (m.outside === 0 && m.overlap === 0) break;
     }
-    popup.options.anchor = best ? best.a : original;
+    popup.options.anchor = best.a;
     popup.setLngLat(popup.getLngLat());
-    panMapToFitPopupInContainer(map, popup, { margin: 16 });
+    // If no side fits entirely, pan the map so the popup is fully visible.
+    panMapToFitPopupInContainer(map, popup, { margin: edge });
 }
 
 let elevationHoverMarker = null;
