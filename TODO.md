@@ -19,6 +19,12 @@ Decided 2026-12-21: the phone tracking (live adventure mode) is the next big par
 - [ ] Français/English toggle button (optional in VISION.md; needs every UI string pulled out of script.js and index.html)
 - [ ] (phone tracking) Long adventure tracker: live mode for a multi-week trip (Adventure Mode MVP exists; see docs/ADVENTURE_MODE_*.md)
 
+## BASE architecture
+
+- [x] Apply the BASE architecture (`.ai/` folder, 4 agents, routing index, repo-wide rules) (2026-12-21, branch `add-base-architecture`, to merge)
+- [ ] Rename the local folder `Skadi-reclone` to `SKADI`, then run `node .ai/base.mjs whereis` and re-register the root if the old path is still listed
+- [ ] Decide on the `.cursor/agents/` files (bob-implementer, verifier): keep or fold into BASE agents
+
 ## Strava
 
 - [ ] Strava API change: after 2027-06-01 activity and athlete ids can be 64-bit. Python handles them. Optional: read `id_str` in scripts/strava_sync.py (`int(a["id"])` around line 1585). Never parse ids in JavaScript.
