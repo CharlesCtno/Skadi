@@ -2416,7 +2416,7 @@ function buildElevationProfileSvg(coords, profileId) {
         const color = elevationSlopeColor((slopes[i - 1] + slopes[i]) / 2);
         segments += `<line x1="${px(xs[i - 1]).toFixed(1)}" y1="${py(ys[i - 1]).toFixed(1)}" x2="${px(xs[i]).toFixed(1)}" y2="${py(ys[i]).toFixed(1)}" stroke="${color}"></line>`;
     }
-    elevationProfiles[profileId] = { xs, ys, slopes, lngLat, totalKm, minE, span };
+    elevationProfiles[profileId] = { xs, ys, slopes, lngLat, totalKm, minE, span, track: pts.map((c) => [c[0], c[1]]) };
 
     return `<svg class="elevation-profile-svg" data-profile-id="${escapeHtml(profileId)}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Profil d'altitude">
         <polygon points="${area}" fill="rgba(255,255,255,0.12)"></polygon>
@@ -2430,6 +2430,43 @@ function buildElevationProfileSvg(coords, profileId) {
     </svg>
     <div class="elevation-readout">Survole la courbe</div>
     <div class="elevation-legend">${ELEVATION_SLOPE_STEPS.map((st) => `<span><i style="background:${st.color}"></i>${st.label}</span>`).join('')}</div>`;
+}
+
+/**
+ * Once the elevation plot makes the popup taller, move the popup to whichever side of the click point
+ * hides the least of the track (tries every anchor; 0 track points under the box wins).
+ */
+function moveElevationPopupOffTrack(popup, profileId) {
+    const prof = elevationProfiles[profileId];
+    const el = popup && popup.getElement && popup.getElement();
+    if (!prof || !el || !map) return;
+    const container = map.getContainer().getBoundingClientRect();
+    const px = prof.track.map((ll) => map.project(ll));
+    const margin = 4;
+    const score = () => {
+        const r = el.getBoundingClientRect();
+        const left = r.left - container.left - margin, right = r.right - container.left + margin;
+        const top = r.top - container.top - margin, bottom = r.bottom - container.top + margin;
+        let n = 0;
+        for (const p of px) if (p.x >= left && p.x <= right && p.y >= top && p.y <= bottom) n++;
+        // Small penalty for sticking out of the map (the map is panned afterwards, so this only breaks ties).
+        const outside = Math.max(0, container.left - r.left) + Math.max(0, r.right - container.right)
+            + Math.max(0, container.top - r.top) + Math.max(0, r.bottom - container.bottom);
+        return n + outside * 0.01;
+    };
+    const original = popup.options.anchor;
+    const candidates = ['bottom', 'top', 'left', 'right', 'bottom-left', 'bottom-right', 'top-left', 'top-right'];
+    let best = null;
+    for (const a of candidates) {
+        popup.options.anchor = a;
+        popup.setLngLat(popup.getLngLat());
+        const sc = score();
+        if (!best || sc < best.sc) best = { a, sc };
+        if (sc === 0) break;
+    }
+    popup.options.anchor = best ? best.a : original;
+    popup.setLngLat(popup.getLngLat());
+    panMapToFitPopupInContainer(map, popup, { margin: 16 });
 }
 
 let elevationHoverMarker = null;
@@ -4552,6 +4589,10 @@ document.body.addEventListener('click', function(e) {
     e.stopPropagation();
     panel.hidden = !panel.hidden;
     if (panel.hidden) clearElevationHover(panel.querySelector('.elevation-profile-svg'));
+    else if (map && map._skadiLinePopup) {
+        const svg = panel.querySelector('.elevation-profile-svg');
+        moveElevationPopupOffTrack(map._skadiLinePopup, svg && svg.getAttribute('data-profile-id'));
+    }
     btn.setAttribute('aria-expanded', String(!panel.hidden));
 }, true);
 
