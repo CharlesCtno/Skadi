@@ -2476,6 +2476,24 @@ function moveElevationPopupOffTrack(popup, profileId) {
     panMapToFitPopupInContainer(map, popup, { margin: edge });
 }
 
+/** After a zoom, re-place the open popup (plot shown) so it stays inside the map and off the track. */
+function bindElevationPopupZoomHandler() {
+    if (!map || map._skadiElevationZoomBound) return;
+    map._skadiElevationZoomBound = true;
+    map.on('zoomend', () => {
+        const popup = map._skadiLinePopup;
+        const el = popup && popup.getElement && popup.getElement();
+        const panel = el && el.querySelector('.popup-elevation-profile');
+        const svg = panel && panel.querySelector('.elevation-profile-svg');
+        if (!svg || panel.hidden) return;
+        // Click point scrolled out of view: leave the map alone rather than dragging it back.
+        const pt = map.project(popup.getLngLat());
+        const size = map.getContainer();
+        if (pt.x < 0 || pt.y < 0 || pt.x > size.clientWidth || pt.y > size.clientHeight) return;
+        moveElevationPopupOffTrack(popup, svg.getAttribute('data-profile-id'));
+    });
+}
+
 let elevationHoverMarker = null;
 function setElevationHoverMarker(lngLat) {
     if (!map || typeof mapboxgl === 'undefined') return;
@@ -4597,6 +4615,7 @@ document.body.addEventListener('click', function(e) {
     panel.hidden = !panel.hidden;
     if (panel.hidden) clearElevationHover(panel.querySelector('.elevation-profile-svg'));
     else if (map && map._skadiLinePopup) {
+        bindElevationPopupZoomHandler();
         const svg = panel.querySelector('.elevation-profile-svg');
         moveElevationPopupOffTrack(map._skadiLinePopup, svg && svg.getAttribute('data-profile-id'));
     }
