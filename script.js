@@ -2341,11 +2341,27 @@ function buildSummitPopupContent(name, altitude, project, status) {
     `;
 }
 
+/** Slope colour scale for the elevation profile (|gradient| in %, upper bound exclusive). Tune here. */
+const ELEVATION_SLOPE_STEPS = [
+    { max: 8, color: '#5ad65a', label: '< 8 %' },
+    { max: 15, color: '#ffd23f', label: '8–15 %' },
+    { max: 25, color: '#ff9f1c', label: '15–25 %' },
+    { max: Infinity, color: '#ff4d4d', label: '> 25 %' }
+];
+function elevationSlopeColor(slopePct) {
+    const a = Math.abs(slopePct);
+    return (ELEVATION_SLOPE_STEPS.find((st) => a < st.max) || ELEVATION_SLOPE_STEPS[0]).color;
+}
+
+/** Profile data by id, read by the hover handler (the popup is plain HTML). */
+const elevationProfiles = {};
+const ELEVATION_SVG = { W: 260, H: 100, L: 34, T: 8, B: 16, R: 6 };
+
 /**
- * Static elevation profile (inline SVG) from GeoJSON coordinates [lon, lat, ele].
+ * Elevation profile (inline SVG) from GeoJSON coordinates [lon, lat, ele]; the curve is coloured by slope.
  * Returns '' when the track has no elevation (older GeoJSON files are 2D).
  */
-function buildElevationProfileSvg(coords) {
+function buildElevationProfileSvg(coords, profileId) {
     if (!Array.isArray(coords) || coords.length < 2) return '';
     const pts = coords.filter((c) => Array.isArray(c) && Number.isFinite(c[2]));
     if (pts.length < 2 || pts.length < coords.length * 0.5) return '';
@@ -2364,35 +2380,113 @@ function buildElevationProfileSvg(coords) {
     const totalKm = dist[dist.length - 1];
     if (!(totalKm > 0)) return '';
 
-    // Downsample to ~120 points.
+    // Downsample to ~120 points (keep lng/lat for the map marker).
     const step = Math.max(1, Math.floor(pts.length / 120));
-    const xs = [];
-    const ys = [];
-    for (let i = 0; i < pts.length; i += step) { xs.push(dist[i]); ys.push(pts[i][2]); }
-    if (xs[xs.length - 1] !== totalKm) { xs.push(totalKm); ys.push(pts[pts.length - 1][2]); }
+    const idx = [];
+    for (let i = 0; i < pts.length; i += step) idx.push(i);
+    if (idx[idx.length - 1] !== pts.length - 1) idx.push(pts.length - 1);
+    const xs = idx.map((i) => dist[i]);
+    const rawY = idx.map((i) => pts[i][2]);
+    const lngLat = idx.map((i) => [pts[i][0], pts[i][1]]);
+
+    // Light smoothing (moving average of 5) so GPS altitude noise does not make every slope red.
+    const ys = rawY.map((_, i) => {
+        let sum = 0, n = 0;
+        for (let k = Math.max(0, i - 2); k <= Math.min(rawY.length - 1, i + 2); k++) { sum += rawY[k]; n++; }
+        return sum / n;
+    });
+    // Slope in % at each sample, over a +-2 sample window.
+    const slopes = ys.map((_, i) => {
+        const i0 = Math.max(0, i - 2), i1 = Math.min(ys.length - 1, i + 2);
+        const dx = (xs[i1] - xs[i0]) * 1000;
+        return dx > 0 ? ((ys[i1] - ys[i0]) / dx) * 100 : 0;
+    });
 
     const minE = Math.min(...ys);
     const maxE = Math.max(...ys);
     const span = Math.max(maxE - minE, 1);
-    const W = 260, H = 100, L = 34, T = 8, B = 16, Rm = 6;
+    const { W, H, L, T, B, R: Rm } = ELEVATION_SVG;
     const px = (d) => L + (d / totalKm) * (W - L - Rm);
     const py = (e) => T + (1 - (e - minE) / span) * (H - T - B);
-    const line = xs.map((d, i) => `${px(d).toFixed(1)},${py(ys[i]).toFixed(1)}`).join(' ');
     const baseY = H - B;
+    const line = xs.map((d, i) => `${px(d).toFixed(1)},${py(ys[i]).toFixed(1)}`).join(' ');
     const area = `${px(0).toFixed(1)},${baseY} ${line} ${px(totalKm).toFixed(1)},${baseY}`;
-    return `<svg class="elevation-profile-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Profil d'altitude">
-        <polygon points="${area}" fill="rgba(255,255,255,0.18)"></polygon>
-        <polyline points="${line}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"></polyline>
+    let segments = '';
+    for (let i = 1; i < xs.length; i++) {
+        const color = elevationSlopeColor((slopes[i - 1] + slopes[i]) / 2);
+        segments += `<line x1="${px(xs[i - 1]).toFixed(1)}" y1="${py(ys[i - 1]).toFixed(1)}" x2="${px(xs[i]).toFixed(1)}" y2="${py(ys[i]).toFixed(1)}" stroke="${color}"></line>`;
+    }
+    elevationProfiles[profileId] = { xs, ys, slopes, lngLat, totalKm, minE, span };
+
+    return `<svg class="elevation-profile-svg" data-profile-id="${escapeHtml(profileId)}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Profil d'altitude">
+        <polygon points="${area}" fill="rgba(255,255,255,0.12)"></polygon>
+        <g stroke-width="2" stroke-linecap="round">${segments}</g>
+        <line class="elevation-cursor" y1="${T}" y2="${baseY}" visibility="hidden"></line>
+        <circle class="elevation-cursor-dot" r="3" visibility="hidden"></circle>
         <text x="${L - 4}" y="${T + 3}" text-anchor="end">${Math.round(maxE)} m</text>
         <text x="${L - 4}" y="${baseY}" text-anchor="end">${Math.round(minE)} m</text>
         <text x="${L}" y="${H - 3}" text-anchor="start">0</text>
         <text x="${W - Rm}" y="${H - 3}" text-anchor="end">${totalKm.toFixed(1)} km</text>
-    </svg>`;
+    </svg>
+    <div class="elevation-readout">Survole la courbe</div>
+    <div class="elevation-legend">${ELEVATION_SLOPE_STEPS.map((st) => `<span><i style="background:${st.color}"></i>${st.label}</span>`).join('')}</div>`;
+}
+
+let elevationHoverMarker = null;
+function setElevationHoverMarker(lngLat) {
+    if (!map || typeof mapboxgl === 'undefined') return;
+    if (!lngLat) {
+        if (elevationHoverMarker) { elevationHoverMarker.remove(); elevationHoverMarker = null; }
+        return;
+    }
+    if (!elevationHoverMarker) {
+        const el = document.createElement('div');
+        el.className = 'elevation-hover-dot';
+        elevationHoverMarker = new mapboxgl.Marker({ element: el, anchor: 'center' }).setLngLat(lngLat).addTo(map);
+    } else {
+        elevationHoverMarker.setLngLat(lngLat);
+    }
+}
+
+function updateElevationHover(svg, clientX) {
+    const prof = elevationProfiles[svg.getAttribute('data-profile-id')];
+    if (!prof) return;
+    const { W, L, T, B, H, R: Rm } = ELEVATION_SVG;
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    const svgX = ((clientX - rect.left) / rect.width) * W;
+    const km = Math.min(prof.totalKm, Math.max(0, ((svgX - L) / (W - L - Rm)) * prof.totalKm));
+    let best = 0;
+    for (let i = 1; i < prof.xs.length; i++) {
+        if (Math.abs(prof.xs[i] - km) < Math.abs(prof.xs[best] - km)) best = i;
+    }
+    const x = L + (prof.xs[best] / prof.totalKm) * (W - L - Rm);
+    const y = T + (1 - (prof.ys[best] - prof.minE) / prof.span) * (H - T - B);
+    const cursor = svg.querySelector('.elevation-cursor');
+    const dot = svg.querySelector('.elevation-cursor-dot');
+    cursor.setAttribute('x1', x); cursor.setAttribute('x2', x); cursor.setAttribute('visibility', 'visible');
+    dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('visibility', 'visible');
+    dot.setAttribute('fill', elevationSlopeColor(prof.slopes[best]));
+    const readout = svg.parentElement.querySelector('.elevation-readout');
+    if (readout) {
+        const sl = prof.slopes[best];
+        readout.textContent = `${prof.xs[best].toFixed(1)} km · ${Math.round(prof.ys[best])} m · ${sl > 0 ? '+' : ''}${sl.toFixed(0)} %`;
+    }
+    setElevationHoverMarker(prof.lngLat[best]);
+}
+
+function clearElevationHover(svg) {
+    if (svg) {
+        svg.querySelectorAll('.elevation-cursor, .elevation-cursor-dot').forEach((n) => n.setAttribute('visibility', 'hidden'));
+        const readout = svg.parentElement && svg.parentElement.querySelector('.elevation-readout');
+        if (readout) readout.textContent = 'Survole la courbe';
+    }
+    setElevationHoverMarker(null);
 }
 
 // Build popup HTML once for track layers (used by both visible and invisible layers)
 function buildTrackPopupContent(gpxName, season, type, grade, distance, duration, elevationGain, dataType, activityUrl, photoUrlsColumnS, journalColumnT, trackCoords) {
-    const elevationSvg = buildElevationProfileSvg(trackCoords);
+    const elevationSvg = buildElevationProfileSvg(trackCoords, `${dataType}:${gpxName}`);
     const elevationButtonBlock = elevationSvg
         ? ` <span class="popup-elevation-row"><button type="button" class="popup-elevation-btn" aria-label="Voir le profil d'altitude" aria-expanded="false">📈</button></span>`
         : '';
@@ -2730,6 +2824,7 @@ function loadGeoJSON(gpxFile, color, season, type, grade, distance, duration, el
                     }, { once: true });
                 });
                 p.on('close', () => {
+                    setElevationHoverMarker(null);
                     if (map && map.getLayer(track.lineLayerId)) {
                         map.setPaintProperty(track.lineLayerId, 'line-width', getTrackWidthForCurrentView(3));
                     }
@@ -2813,6 +2908,7 @@ function focusOnGPXName(gpxName) {
                     }, { once: true });
                 });
                 p.on('close', () => {
+                    setElevationHoverMarker(null);
                     if (map && map.getLayer(track.lineLayerId)) {
                         map.setPaintProperty(track.lineLayerId, 'line-width', getTrackWidthForCurrentView(3));
                     }
@@ -4436,6 +4532,15 @@ document.body.addEventListener('click', function(e) {
     });
 }, true);
 
+// Elevation hover: cursor + readout on the curve, and a dot on the map at the same point.
+document.body.addEventListener('pointermove', function(e) {
+    const svg = e.target.closest && e.target.closest('.elevation-profile-svg');
+    if (svg) updateElevationHover(svg, e.clientX);
+}, true);
+document.body.addEventListener('pointerleave', function(e) {
+    if (e.target.classList && e.target.classList.contains('elevation-profile-svg')) clearElevationHover(e.target);
+}, true);
+
 // Elevation button inside popup: toggles the static profile under the header.
 document.body.addEventListener('click', function(e) {
     const btn = e.target.closest('.popup-elevation-btn');
@@ -4446,6 +4551,7 @@ document.body.addEventListener('click', function(e) {
     e.preventDefault();
     e.stopPropagation();
     panel.hidden = !panel.hidden;
+    if (panel.hidden) clearElevationHover(panel.querySelector('.elevation-profile-svg'));
     btn.setAttribute('aria-expanded', String(!panel.hidden));
 }, true);
 

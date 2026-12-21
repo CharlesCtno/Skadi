@@ -92,6 +92,56 @@ body.skadi-loading #app-loading-overlay {
   height: auto;
 }
 
+.elevation-profile-svg {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.elevation-cursor {
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.elevation-cursor-dot {
+  stroke: #fff;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.elevation-readout {
+  margin-top: 2px;
+  font-size: 0.85em;
+  min-height: 1.2em;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.elevation-legend {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 0.72em;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.elevation-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 3px;
+}
+
+.elevation-hover-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #ff4d4d;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
 .elevation-profile-svg text {
   fill: rgba(255, 255, 255, 0.8);
   font-size: 9px;
