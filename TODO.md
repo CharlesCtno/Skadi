@@ -22,7 +22,7 @@ Decided 2026-12-21: the phone tracking (live adventure mode) is the next big par
 ## BASE architecture
 
 - [x] Apply the BASE architecture (`.ai/` folder, 4 agents, routing index, repo-wide rules) (2026-12-21, branch `add-base-architecture`, to merge)
-- [ ] Rename the local folder `Skadi-reclone` to `SKADI`, then run `node .ai/base.mjs whereis` and re-register the root if the old path is still listed
+- [x] Rename the local folder `Skadi-reclone` to `SKADI` (2026-12-21; BASE needed no re-registration, it only stores the framework path)
 - [ ] Decide on the `.cursor/agents/` files (bob-implementer, verifier): keep or fold into BASE agents
 
 ## Strava
