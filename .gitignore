@@ -46,3 +46,6 @@ recovered_agent_chat.txt
 # Fichiers de dépendances (optionnel : à versionner si partagé)
 requirements.txt  # (À versionner si tu l'utilises)
 test.temp
+
+# BASE local trace
+.ai/trace/
